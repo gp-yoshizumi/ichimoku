@@ -1,0 +1,4 @@
+dev/
+*.bak
+Thumbs.db
+.DS_Store
