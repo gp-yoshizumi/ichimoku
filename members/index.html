@@ -2692,7 +2692,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       // 分科会からのお知らせ：回答を受け付けているイベントを自動で載せる（押すと、その分科会のページへ）
       clubNewsBox(b) +
       '<div class="actions">' +
-      (b.events.length > 1 ? '<select id="evSel" style="width:auto;max-width:280px">' + eventOpts + '</select>' : '') +
+      (b.events.length > 1 ? '<select id="evSel" style="width:auto;max-width:100%">' + eventOpts + '</select>' : '') +
       '<span class="spacer"></span>' +
       (me.mode === 'shared' || b.past ? '' : '<button class="btn-fun" id="addGuest">🙋 ゲストを登録</button>') +
       '<button class="sub" id="boardXlsx">📥 出欠表を出力</button>' +
@@ -3062,7 +3062,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       (me.mode === 'admin' ? '<div class="me-bar">⚙ システム管理者としてログイン中　<span class="muted">出欠の修正は、管理画面の「📋 出欠確認」で氏名を押して行います</span></div>'
         : me.mode === 'personal' ? '<div class="me-bar">👤 <b>' + esc(me.name) + '</b> さんでログイン中　<span class="muted">自分の行の「回答」「修正」から入力できます</span></div>' : '') +
       '<div class="actions">' +
-      (b.events.length > 1 ? '<select id="evSel" style="width:auto;max-width:280px">' + eventOpts + '</select>' : '') +
+      (b.events.length > 1 ? '<select id="evSel" style="width:auto;max-width:100%">' + eventOpts + '</select>' : '') +
       '<span class="spacer"></span>' +
       (me.mode === 'shared' ? '' : '<button class="btn-fun" id="addGuest">🙋 ゲストを登録</button>') +
       '<button class="sub" id="boardCsv">📥 出欠表を出力</button></div>' +
