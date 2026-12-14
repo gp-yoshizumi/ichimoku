@@ -945,7 +945,7 @@ window.ICHIMOKU_MANUALS = {
           '<li><b>定例会の内容</b>：出欠表の上に表示されます。「📋 前回の内容をコピーする」で前の回の文を入れて直せます。</li>' +
           '<li><b>💬 回答の項目</b>（定例会の内容の下、チラシの前）：<ul>' +
           '<li>コメント欄を、<b>正会員用</b>と<b>ゲスト用</b>で別々に決めます。それぞれ「表示する（必須）」「表示する（任意）」「表示しない」から選び、見出し（例：正会員は「班分け質問」）と、その下に出す説明を書けます。</li>' +
-          '<li><b>🥂 最初の一杯</b>：「表示する（必須）」「表示しない」を選びます。使わない会は「表示しない」にすると、回答画面・出欠表・集計・CSV から消えます。</li>' +
+          '<li><b>🥂 最初の一杯</b>：「表示する（必須）」「表示しない」を選びます。使わない会は「表示しない」にすると、回答画面・出欠表・集計・CSV から消えます。「🥂 最初の一杯のメニューを見る・直す」で、選べるドリンクの追加・名前の変更・並び替え・削除もここでできます。</li>' +
           '<li>自由記述欄は毎回出ます（入力は任意。メンバー全員が見られます）。</li>' +
           '<li>専用の保存ボタンはありません。<b>回の「保存」を押すと一緒に保存されます</b>。</li></ul></li>' +
           '<li><b>チラシ</b>：A4 の画像（JPEG / PNG）。PDF は画像に書き出してから。</li>' +
@@ -5943,6 +5943,73 @@ window.ICHIMOKU_GUEST_ONLY = true;</script>
     }).catch(fail);
   };
 
+  /**
+   * 最初の一杯のメニューを、重ね画面で編集する（管理画面の「定例会の設定」から開く）。
+   * 追加・名前の変更・並び替え・削除ができる。閉じたら onClose を呼ぶ。
+   */
+  function openDrinkEditor(onClose) {
+    var m = openModal2('<p class="loading">読み込み中…</p>');
+    function close() { closeModal2(); if (onClose) onClose(); }
+    function draw() {
+      call('listDrinks', {}, true).then(function (list) {
+        m = openModal2('<h2 style="margin-top:0">🥂 最初の一杯のメニュー</h2>' +
+          '<p class="muted" style="margin-top:0">懇親会の「最初の一杯」で選べるドリンクです。名前を直したら「保存」、順番は「▲」「▼」で変えられます。</p>' +
+          (list.length ? '<ul class="drink-list">' + list.map(function (x, i) {
+            return '<li data-i="' + i + '"><span class="drink-no">' + (i + 1) + '</span>' +
+              '<input type="text" maxlength="50" value="' + esc(x.name) + '" style="flex:1;min-width:120px">' +
+              '<span class="drink-btns">' +
+              '<button type="button" class="small" data-save>保存</button>' +
+              '<button type="button" class="small sub" data-up title="上へ"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+              '<button type="button" class="small sub" data-down title="下へ"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+              '<button type="button" class="small danger" data-del>削除</button></span></li>';
+          }).join('') + '</ul>' : '<p class="muted">まだドリンクがありません。下の欄から追加してください。</p>') +
+          '<label class="f">新しいドリンクを追加する</label>' +
+          '<div class="row"><input type="text" id="dn2" maxlength="50" placeholder="例：生ビール" style="flex:1;min-width:140px"><button type="button" id="addD2">＋ 追加</button></div>' +
+          '<div class="row" style="margin-top:16px"><button type="button" class="sub" id="closeD2">閉じる</button></div>');
+        $('#closeD2', m).onclick = close;
+        $('#addD2', m).onclick = function () {
+          var btn = this, name = $('#dn2', m).value.trim();
+          if (!name) return toast('ドリンク名を入力してください', true);
+          busy(btn, true);
+          call('saveDrink', { name: name }, true).then(function () { toast('追加しました'); draw(); })
+            .catch(function (err) { busy(btn, false); fail(err); });
+        };
+        $('#dn2', m).onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#addD2', m).click(); } };
+        function move(i, to, btn) {
+          var order = list.slice();
+          order.splice(to, 0, order.splice(i, 1)[0]);
+          busy(btn, true);
+          var p = Promise.resolve();
+          order.forEach(function (d, n) {
+            if (String(d.sort) === String(n + 1)) return;
+            p = p.then(function () { return call('saveDrink', { id: d.id, name: d.name, sort: String(n + 1) }, true); });
+          });
+          p.then(draw).catch(function (err) { fail(err); draw(); });
+        }
+        $$('.drink-list li', m).forEach(function (li) {
+          var i = Number(li.dataset.i), d = list[i];
+          $('[data-save]', li).onclick = function () {
+            var btn = this, name = $('input', li).value.trim();
+            if (!name) return toast('ドリンク名を入力してください', true);
+            busy(btn, true);
+            call('saveDrink', { id: d.id, name: name, sort: d.sort }, true).then(function () { toast('保存しました'); draw(); })
+              .catch(function (err) { busy(btn, false); fail(err); });
+          };
+          $('[data-up]', li).onclick = function () { move(i, i - 1, this); };
+          $('[data-down]', li).onclick = function () { move(i, i + 1, this); };
+          $('[data-del]', li).onclick = function () {
+            if (!confirm('「' + d.name + '」をメニューから削除します。よろしいですか？')) return;
+            var btn = this;
+            busy(btn, true);
+            call('deleteDrink', { id: d.id }, true).then(function () { toast('削除しました'); draw(); })
+              .catch(function (err) { busy(btn, false); fail(err); });
+          };
+        });
+      }).catch(function (err) { closeModal2(); fail(err); });
+    }
+    draw();
+  }
+
   /** 行の配列を、Excel で開ける CSV（UTF-8・BOM 付き）にして保存する */
   function saveCsv(lines, filename) {
     var csv = '\ufeff' + lines.map(function (r) {
@@ -6516,9 +6583,23 @@ window.ICHIMOKU_GUEST_ONLY = true;</script>
       (special ? '' : '<div class="comment-cfg"><h3 style="margin:4px 0">🥂 最初の一杯</h3>' +
       '<p class="muted" style="margin:0">使わない会では「表示しない」にすると、回答画面・出欠表・集計のマス・CSV から「最初の一杯」が消えます。表示するときは、懇親会に「参加」と答えた人は必ず選びます（正会員・ゲスト共通）。</p>' +
       '<div class="choices"><label><input type="radio" name="drinkOn" value="1"' + (cur.drink_on !== false ? ' checked' : '') + '>表示する（必須）</label>' +
-      '<label><input type="radio" name="drinkOn" value=""' + (cur.drink_on === false ? ' checked' : '') + '>表示しない</label></div></div>') +
+      '<label><input type="radio" name="drinkOn" value=""' + (cur.drink_on === false ? ' checked' : '') + '>表示しない</label></div>' +
+      '<div class="row" style="margin-top:8px"><button type="button" class="small sub" data-drink-edit>🥂 最初の一杯のメニューを見る・直す</button>' +
+      '<span class="muted" id="drinkSummary"></span></div></div>') +
       (emb ? '</div></div>' : '<div class="row" style="margin-top:14px"><button type="submit">保存する</button><span class="saved-msg" id="savedMsg"></span></div></form></div>');
     var f = $('#rf', pane);
+    // 最初の一杯のメニュー：いまの品目を並べ、ボタンで編集の重ね画面を開く
+    function drinkSummary() {
+      var box = $('#drinkSummary', f);
+      if (!box) return;
+      call('listDrinks', {}, true).then(function (list) {
+        box.textContent = list.length ? 'いまのメニュー：' + list.map(function (x) { return x.name; }).join('・') : 'メニューがまだありません';
+      }).catch(function () { box.textContent = ''; });
+    }
+    if ($('[data-drink-edit]', f)) {
+      $('[data-drink-edit]', f).onclick = function () { openDrinkEditor(drinkSummary); };
+      drinkSummary();
+    }
     // 「表示しない」を選んだら、見出し・説明の欄を薄くする
     function refresh() {
       $$('[data-cfg]', f).forEach(function (box) {
