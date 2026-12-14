@@ -1300,9 +1300,8 @@ window.ICHIMOKU_GUEST_ONLY = true;</script>
       : esc(url);
   }
   var ASSET = window.ICHIMOKU_ASSET_BASE || ''; // 会社サイト版だけ、案内資料の画像・PDF を置いている
-  // 一木会ホームページ：この画面はホームページの members/ に置くので、ひとつ上の階層がホームページ。
-  // （サーバーやドメインが変わっても、そのまま正しく開く。Google の画面で開いたときだけ、最終の住所を使う）
-  var SITE_URL = ASSET ? ASSET.replace(/guide\/$/, '') + '../' : 'https://www.ichimokukai.net/';
+  // 一木会ホームページ：どの置き場所から開いても、いつも ichimokukai.net を開く
+  var SITE_URL = 'https://ichimokukai.net/';
   var GUEST_ONLY = !!window.ICHIMOKU_GUEST_ONLY; // ゲスト専用ページ（guest/index.html）
 
   function siteLink() {
