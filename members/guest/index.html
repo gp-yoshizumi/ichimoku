@@ -1071,14 +1071,15 @@ window.ICHIMOKU_MANUALS = {
           '<li><b>ゲストに戻す</b>：メンバーから外して、「🙋 ゲスト管理」の一覧に戻します。ログインはできなくなります。もう一度入会されるときは、「ゲスト管理」の「会員登録」から登録し直します。</li></ul>',
       },
       {
-        id: 'a-guests', title: '12. 🙋 ゲスト管理（会員登録）',
+        id: 'a-guests', title: '12. 🙋 ゲスト管理（会員登録）・📨 ゲストへ案内',
         html:
           '<ul><li>これまでのゲストの一覧（新しい順）。<b>編集</b>・<b>削除</b>（確認つき）ができます。ゲストのメールアドレスは任意なので、空欄のこともあります。</li>' +
           '<li><b>会員登録</b>：入会が決まった方の行で押すと、案内文の画面が開きます。メールアドレス（必須）・件名・メッセージを確認して「会員登録して案内メールを送る」。<b>メールアドレスが入っていないと登録できません</b>（「メールアドレスを入力してください」と出ます。ゲストはメールアドレスが任意なので、空の方はここで入力してください）。<ul>' +
           '<li>メッセージの <code>{氏名}</code> はその方の氏名に置き換わります。直した文は次回のひな形として残ります。</li>' +
           '<li>メッセージのあとに、出欠表の URL・ログイン ID（メールアドレス）・最初のパスワード・パスワード変更のお願いが自動で付きます。</li>' +
           '<li>メンバーとして登録され、入会年月（送った月）が自動で入ります。会社名・役職名なども引き継がれます。最初の回答でパスワードの変更が必須になります。</li>' +
-          '<li>続けて「🌱 新入会員」タブから、自己紹介の記入をお願いできます。</li></ul></li></ul>',
+          '<li>続けて「🌱 新入会員」タブから、自己紹介の記入をお願いできます。</li></ul></li>' +
+          '<li><b>📨 ゲストへ案内</b>（タブ）：以前ゲストで来られた方に、今の定例会のご案内メールを送ります。メールアドレスのある方が、最後に来た回の新しい順に並びます（会員になった方・この回にもう登録された方は出ません。同じメールアドレスの方は1人にまとめます）。送る人に印を付け（「すべて選ぶ」「1年以内に来た方だけ選ぶ」も使えます）、件名と本文を確かめて「送信する」を押します。本文の <code>{氏名}</code> は氏名に、<code>{URL}</code> は一木会のご案内ページに置き換わります。返事は「連絡メール」タブで決めた返信先に届くので、参加の返事が来たら、紹介者（または管理者）が出欠表の「ゲストを追加」から登録します。</li></ul>',
       },
       {
         id: 'a-analysis', title: '13. 📊 会員分析',
@@ -1412,7 +1413,7 @@ window.ICHIMOKU_GUEST_ONLY = true;</script>
     [/^(uploadDoc|addDocCategory|deleteDoc)$/, /^getDocs$/],                                                 // 資料ダウンロード                                                             // 最初の一杯
     [/^(addGalleryPhotos?|deleteGalleryPhoto)$/, /^(getTalks|getBoard|getPastEvents)$/],                                     // 写真
     [/^(adminSaveTeams|adminSaveOrg|adminOrgRollover)$/, /^(getOrg|getBoard)$/],                             // 班・執行部
-    [/^(sendContact|requestPasswordReset|resetPassword|rememberDevice)$/, /^$/],                                           // メールを送るだけ（どのページも変わらない）
+    [/^(sendContact|requestPasswordReset|resetPassword|rememberDevice|adminMailGuests)$/, /^$/],                                           // メールを送るだけ（どのページも変わらない）
   ];
   function dropViews(action) {
     VIEW_GEN++;
@@ -5357,7 +5358,7 @@ window.ICHIMOKU_GUEST_ONLY = true;</script>
     var tab = p.tab || 'current';
     loading();
     call('adminData', {}, true).then(function (d) {
-      var tabs = [['events', '定例会の設定'], ['current', '📋 出欠確認'], ['camp', '🏕 合宿'], ['tour', '🏭 大人の社会見学'], ['clubs', '🎯 分科会' + (d.clubPending ? '（申請 ' + d.clubPending + '）' : '')], ['members', 'メンバー登録'], ['newcomers', '🌱 新入会員'], ['withdraw', '🚪 退会処理'], ['historyVideos', '🎬 歴代講師の動画'], ['membersAdmin', '👥 会員管理'], ['org', '🏛 班・執行部'], ['guestsAdmin', '🙋 ゲスト管理'], ['analysis', '📊 会員分析'], ['unanswered', '📣 未回答者へメール'], ['announce', '📢 お知らせ'],
+      var tabs = [['events', '定例会の設定'], ['current', '📋 出欠確認'], ['camp', '🏕 合宿'], ['tour', '🏭 大人の社会見学'], ['clubs', '🎯 分科会' + (d.clubPending ? '（申請 ' + d.clubPending + '）' : '')], ['members', 'メンバー登録'], ['newcomers', '🌱 新入会員'], ['withdraw', '🚪 退会処理'], ['historyVideos', '🎬 歴代講師の動画'], ['membersAdmin', '👥 会員管理'], ['org', '🏛 班・執行部'], ['guestsAdmin', '🙋 ゲスト管理'], ['guestInvite', '📨 ゲストへ案内'], ['analysis', '📊 会員分析'], ['unanswered', '📣 未回答者へメール'], ['announce', '📢 お知らせ'],
         ['bounces', '📮 メール不達' + (d.bounces.length ? '（' + d.bounces.length + '）' : '')], ['mail', '連絡メール'], ['password', 'パスワード'], ['manual', '📖 管理マニュアル']];
       setApp(
         '<div class="row">' + backBtn('出欠表に戻る') + '<span class="spacer"></span>' +
@@ -5409,6 +5410,7 @@ window.ICHIMOKU_GUEST_ONLY = true;</script>
     historyVideos: '過去の回（1996年〜）の講義動画の URL・パスコード・掲載期限を登録します。',
     membersAdmin: '会員の一覧から、その人のマイページ（プロフィール）を管理者として開き、内容や写真を直せます。休会・復会・ゲストに戻す、もここで行います。',
     org: '全メンバーの班（今年度・翌年度）を一覧表で直して、各メンバーのアカウントに反映します。執行部・懇親部会のメンバーと、年度（何年4月から）もここで決めます。',
+    guestInvite: '以前ゲストで来られた方に、今月の定例会のご案内メールを送ります。送る人を選び、文面を確かめてから送信します。',
     guestsAdmin: 'これまでのゲストの一覧を見て、編集・削除をします。入会が決まった方の会員登録（案内メールの送信）もここで行います。',
     analysis: '期間を選んで、メンバーごとの定例会・懇親会の参加回数と参加率、月ごとの推移を見ます。CSV の保存もできます。',
     unanswered: '現在の回にまだ回答していないメンバーへ、一斉にメールを送ります。',
@@ -6517,6 +6519,89 @@ window.ICHIMOKU_GUEST_ONLY = true;</script>
       });
     }
     draw(d.bounces);
+  };
+
+  /** 以前のゲストに、今月の定例会を案内するメールを送る */
+  ADMIN.guestInvite = function (d, pane) {
+    pane.innerHTML = '<p class="loading">読み込み中…</p>';
+    call('adminGuestInvite', {}, true).then(function (p) {
+      var ev = p.event;
+      if (!ev) {
+        pane.innerHTML = '<div class="card"><h2 style="margin-top:0">📨 以前のゲストへ定例会を案内</h2><p>これからの定例会がありません。先に「定例会の設定」で次の回を作ってください。</p></div>';
+        return;
+      }
+      var mon = ev.event_date ? Number(ev.event_date.slice(5, 7)) + '月' : '';
+      var defSubject = '【一木会】' + mon + '定例会のご案内';
+      var defBody = '{氏名} 様\n\n' +
+        'いつもお世話になっております。一木会でございます。\n' +
+        '以前、一木会の定例会にゲストとしてお越しいただき、ありがとうございました。\n' +
+        mon + 'の定例会のご案内をお送りします。\n\n' +
+        '■ ' + ev.title + '\n' +
+        (ev.event_date ? '開催日：' + fmtDate(ev.event_date) + '\n' : '') +
+        (ev.speaker_name ? '講師：' + ev.speaker_name + (ev.speaker_title ? '（' + ev.speaker_title + '）' : '') + '\n' : '') +
+        (ev.talk_theme ? 'テーマ：' + ev.talk_theme + '\n' : '') +
+        '\n一木会のご案内（ゲスト参加のルールなど）：\n{URL}\n\n' +
+        'ご参加いただける場合は、' + (ev.deadline ? fmtDate(ev.deadline) + 'までに、' : '') + 'このメールにご返信ください。\n' +
+        'またお会いできることを楽しみにしております。\n\n一木会 執行部';
+      pane.innerHTML =
+        '<div class="card"><h2 style="margin-top:0">📨 以前のゲストへ定例会を案内</h2>' +
+        '<p>案内する回：<b>' + esc(ev.title) + '</b>' + (ev.event_date ? '（' + esc(fmtDate(ev.event_date)) + '）' : '') + '</p>' +
+        '<p class="muted" style="margin-top:0">これまでのゲストのうち、メールアドレスが登録されている方です。会員になった方と、この回にもう登録されている方は除いています。同じメールアドレスの方は1人にまとめています。</p>' +
+        (p.list.length
+          ? '<div class="row" style="margin-bottom:6px"><button type="button" class="small sub" id="giAll">すべて選ぶ</button><button type="button" class="small sub" id="giNone">すべて外す</button>' +
+            '<button type="button" class="small sub" id="giYear">1年以内に来た方だけ選ぶ</button><span class="muted" id="giCount"></span></div>' +
+            '<div class="table-wrap"><table class="list" style="min-width:760px"><thead><tr><th></th><th>氏名</th><th>会社名</th><th>最後に来た回</th><th>来た回数</th><th>紹介者</th><th>メールアドレス</th></tr></thead><tbody>' +
+            p.list.map(function (g, i) {
+              return '<tr><td><input type="checkbox" class="gi" data-i="' + i + '" checked></td>' +
+                '<td style="white-space:nowrap"><b>' + esc(g.name) + '</b></td><td>' + esc(g.company) + '</td>' +
+                '<td style="white-space:nowrap">' + esc(g.lastDate || '') + '</td><td style="text-align:center">' + g.count + '回</td>' +
+                '<td style="white-space:nowrap">' + esc(g.introducer) + '</td><td>' + esc(g.email) + '</td></tr>';
+            }).join('') + '</tbody></table></div>'
+          : '<p class="muted">案内を送れる方がいません。</p>') + '</div>' +
+        '<div class="card"><h2 style="margin-top:0">✉ 文面</h2>' +
+        '<form id="gif"><label class="f req">件名</label><input type="text" name="subject" maxlength="150" value="' + esc(defSubject) + '">' +
+        '<label class="f req">本文</label><textarea name="body" maxlength="5000" style="min-height:300px">' + esc(defBody) + '</textarea>' +
+        '<p class="muted">本文の <code>{氏名}</code> は一人ひとりの氏名に、<code>{URL}</code> は一木会のご案内のページ（' + esc(p.guestUrl) + '）に置き換わります。</p>' +
+        (p.replyTo
+          ? '<p class="muted">ゲストの方が返信すると、<b>' + esc(p.replyTo) + '</b> に届きます。</p>'
+          : '<p style="color:#b42318;font-weight:bold">⚠ 返信先が決まっていないため、返信は送信用のアドレス（no-reply）に届きます。先に「連絡メール」タブで返信先を決めてください。</p>') +
+        '<p class="muted">参加の返事が来たら、紹介者の会員（または管理者）が、出欠表の「ゲストを追加」から登録してください。今日あと ' + p.quota + '通まで送れます。</p>' +
+        '<div class="row"><button type="submit" class="btn-fun" id="giSend">📨 送信する</button></div></form></div>';
+      var f = $('#gif', pane);
+      var boxes = $$('.gi', pane);
+      function picked() { return boxes.filter(function (b) { return b.checked; }).map(function (b) { return p.list[Number(b.dataset.i)]; }); }
+      function count() {
+        var n = picked().length;
+        if ($('#giCount', pane)) $('#giCount', pane).textContent = '選んだ人：' + n + '名';
+        $('#giSend', pane).textContent = '📨 ' + n + '名に送信する';
+        $('#giSend', pane).disabled = !n;
+      }
+      boxes.forEach(function (b) { b.onchange = count; });
+      if ($('#giAll', pane)) {
+        $('#giAll', pane).onclick = function () { boxes.forEach(function (b) { b.checked = true; }); count(); };
+        $('#giNone', pane).onclick = function () { boxes.forEach(function (b) { b.checked = false; }); count(); };
+        $('#giYear', pane).onclick = function () {
+          var d0 = new Date(); d0.setFullYear(d0.getFullYear() - 1);
+          var from = d0.getFullYear() + '-' + ('0' + (d0.getMonth() + 1)).slice(-2) + '-' + ('0' + d0.getDate()).slice(-2);
+          boxes.forEach(function (b) { b.checked = (p.list[Number(b.dataset.i)].lastDate || '') >= from; });
+          count();
+        };
+      }
+      count();
+      f.onsubmit = function (e) {
+        e.preventDefault();
+        var list = picked();
+        if (!list.length) return toast('送る人を選んでください', true);
+        if (!confirm(list.length + '名に案内メールを送信します。よろしいですか？\n（送ったメールは取り消せません）')) return;
+        var btn = $('#giSend', pane);
+        busy(btn, true);
+        call('adminMailGuests', { ids: list.map(function (g) { return g.id; }), subject: f.subject.value, body: f.body.value }, true).then(function (r) {
+          busy(btn, false);
+          count();
+          toast(r.sent + '名に送信しました' + (r.failed.length ? '（送れなかった人：' + r.failed.join('、') + '）' : ''), !!r.failed.length);
+        }).catch(function (err) { busy(btn, false); fail(err); });
+      };
+    }).catch(function (err) { pane.innerHTML = ''; fail(err); });
   };
 
   ADMIN.unanswered = function (d, pane) {
