@@ -1599,11 +1599,8 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
   var SLIDES = 10;
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
-  /** 会員向け：ゲストに送るご案内ページの URL（会社のホームページ版だけ） */
-  function guestPageUrl() {
-    if (!window.ICHIMOKU_API_URL || !/^https?:/.test(location.protocol)) return '';
-    return location.origin + location.pathname.replace(/[^/]*$/, '') + 'guest/';
-  }
+  /** 会員向け：ゲストに送るご案内ページの URL（どこで開いても、一木会のドメインのもの） */
+  function guestPageUrl() { return 'https://ichimokukai.net/members/guest/'; }
   function guestUrlBox() {
     var u = guestPageUrl();
     if (!u) return '';
@@ -6561,6 +6558,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
         '<form id="gif"><label class="f req">件名</label><input type="text" name="subject" maxlength="150" value="' + esc(defSubject) + '">' +
         '<label class="f req">本文</label><textarea name="body" maxlength="5000" style="min-height:300px">' + esc(defBody) + '</textarea>' +
         '<p class="muted">本文の <code>{氏名}</code> は一人ひとりの氏名に、<code>{URL}</code> は一木会のご案内のページ（' + esc(p.guestUrl) + '）に置き換わります。</p>' +
+        '<p class="muted">差出人：<b>' + esc(p.fromName) + '</b>（' + esc(p.from) + '）。差出人と返信先は「連絡メール」タブで決めます（すべてのメール共通）。</p>' +
         (p.replyTo
           ? '<p class="muted">ゲストの方が返信すると、<b>' + esc(p.replyTo) + '</b> に届きます。</p>'
           : '<p style="color:#b42318;font-weight:bold">⚠ 返信先が決まっていないため、返信は送信用のアドレス（no-reply）に届きます。先に「連絡メール」タブで返信先を決めてください。</p>') +
@@ -6734,7 +6732,8 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
     // メールの差出人（差出人名・差出人のアドレス・返信先）
     call('adminMailSettings', {}, true).then(function (st) {
       var card = $('#senderCard', pane);
-      var opts = ['<option value="">no-reply@gerbera.co.jp（標準）</option>'].concat((st.aliases || []).map(function (a) {
+      var own = (st.aliases || []).filter(function (a) { return /@ichimokukai\.net$/i.test(a) || a === st.fromAlias; });
+      var opts = ['<option value="">no-reply@gerbera.co.jp（標準）</option>'].concat(own.map(function (a) {
         return '<option value="' + esc(a) + '"' + (a === st.fromAlias ? ' selected' : '') + '>' + esc(a) + '</option>';
       })).join('');
       card.innerHTML =
@@ -6742,9 +6741,9 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
         '<p class="muted" style="margin:0">お礼・案内・警告・未回答者への一斉メール・パスワード再設定・「この人に連絡する」など、このシステムから送るすべてのメールに使います。</p>' +
         '<form id="sf"><label class="f req">差出人名（受け取った人に見える名前）</label><input type="text" name="fromName" maxlength="50" placeholder="例：一木会 執行部" value="' + esc(st.fromName) + '">' +
         '<label class="f">差出人のメールアドレス</label><select name="fromAlias">' + opts + '</select>' +
-        '<p class="muted" style="margin:4px 0 0">選べるのは、no-reply@gerbera.co.jp の Gmail の設定「アカウント」→「他のメールアドレスを追加」（別のアドレスから送信）に登録したアドレスだけです。' +
+        '<p class="muted" style="margin:4px 0 0">選べるのは、no-reply@gerbera.co.jp の Gmail の設定「アカウント」→「他のメールアドレスを追加」（別のアドレスから送信）に登録した、@ichimokukai.net のアドレスだけです。info@ichimokukai.net を使うには、ichimokukai.net のメールの管理会社から送信サーバー（SMTP）の情報をもらって、そこに登録してください（登録すると、ここに出てきます）。' +
         (st.aliases && st.aliases.length ? '' : '<b>いまは登録がないため、no-reply@gerbera.co.jp から送ります。</b>') + '</p>' +
-        '<label class="f">返信先のメールアドレス（受け取った人が「返信」したときの宛先）</label><input type="email" name="replyTo" maxlength="254" placeholder="例：info@gerbera.co.jp（空欄なら差出人のアドレスに返ります）" value="' + esc(st.replyTo) + '">' +
+        '<label class="f">返信先のメールアドレス（受け取った人が「返信」したときの宛先）</label><input type="email" name="replyTo" maxlength="254" placeholder="例：info@ichimokukai.net（空欄なら差出人のアドレスに返ります）" value="' + esc(st.replyTo) + '">' +
         '<div class="row" style="margin-top:12px"><button type="submit">保存する</button><span class="saved-msg" id="sfMsg"></span></div></form>' +
         '<form id="tf" class="row" style="margin-top:14px;align-items:flex-end"><div style="flex:1;min-width:220px"><label class="f">テストメールの送り先</label><input type="email" name="to" placeholder="自分のメールアドレス"></div>' +
         '<div><button type="submit" class="sub">テストメールを送る</button></div></form>';
