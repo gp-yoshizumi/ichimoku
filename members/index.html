@@ -1153,7 +1153,7 @@ window.ICHIMOKU_MANUALS = {
         id: 'a-trouble', title: '19. 困ったとき',
         html:
           '<table class="m-table"><tr><th>こんなとき</th><th>こうしてください</th></tr>' +
-          '<tr><td>メンバーがログインできない</td><td>「メンバー登録」で ID（メールアドレス）を確認し、「パスワード再設定」で仮のパスワードを伝えます。</td></tr>' +
+          '<tr><td>メンバーがログインできない</td><td>まず「🔑 ログインの確認」タブを開き、その方に一度ログインを試してもらってから「最近のログインの記録」を見ます。「この ID の会員がいない」なら入力したメールアドレスの違い、「パスワードが違う」ならパスワードの思い違いです。サイトの住所が変わると、端末に覚えさせたログインやブラウザに保存したパスワードは使えなくなります。「メンバー登録」で ID（メールアドレス）を確認し、「パスワード再設定」で仮のパスワードを伝えます。</td></tr>' +
           '<tr><td>期限後に出欠を変えたい・本人が回答できない</td><td>「📋 出欠確認」で氏名を押して、管理者として直します。</td></tr>' +
           '<tr><td>保存できない</td><td>画面下のメッセージを確認（必須項目の空欄、日付の形式など）。定例会の設定では、講師名・肩書・講演テーマが必須です。</td></tr>' +
           '<tr><td>警告メールが送られない</td><td>回答期限・日数・開催日が入っているか、「現在の回」になっているかを確認。送るのはメールアドレス登録済みの未回答メンバーだけです。</td></tr>' +
@@ -1302,6 +1302,8 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
   var ASSET = window.ICHIMOKU_ASSET_BASE || ''; // 会社サイト版だけ、案内資料の画像・PDF を置いている
   // 一木会ホームページ：どの置き場所から開いても、いつも ichimokukai.net を開く
   var SITE_URL = 'https://ichimokukai.net/';
+  // ログインの記録に残す「どのサイトから開いたか」
+  var SITE_HOST = /^https?:/.test(location.protocol) && !/script\.google|googleusercontent/.test(location.host) ? location.host + location.pathname.replace(/[^/]*$/, '') : 'Google の住所';
   var GUEST_ONLY = !!window.ICHIMOKU_GUEST_ONLY; // ゲスト専用ページ（guest/index.html）
 
   function siteLink() {
@@ -2397,7 +2399,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       if (rem) { // この端末に覚えさせてある：入力なしで入る
         var was = rem;
         busy(btn, true);
-        call('login', { role: 'member', rememberToken: was.t, withBoard: true })
+        call('login', { role: 'member', rememberToken: was.t, withBoard: true, site: SITE_HOST })
           .then(function (r) {
             S.memberToken = setMemberToken(r.token);
             rememberFrom(r);
@@ -2414,7 +2416,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       if (!$('#lid').value.trim()) return toast('ID（メールアドレス）を入力してください', true);
       busy(btn, true);
       var keep = $('#remember').checked;
-      call('login', { role: 'member', loginId: $('#lid').value.trim(), password: $('#pw').value, remember: keep, withBoard: true })
+      call('login', { role: 'member', loginId: $('#lid').value.trim(), password: $('#pw').value, remember: keep, withBoard: true, site: SITE_HOST })
         .then(function (r) {
           S.memberToken = setMemberToken(r.token);
           seedBoard(r);
@@ -2440,7 +2442,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       e.preventDefault();
       var btn = $('button[type=submit]', f);
       busy(btn, true);
-      call('requestPasswordReset', { email: f.email.value.trim() }).then(function (r) {
+      call('requestPasswordReset', { email: f.email.value.trim(), site: SITE_HOST }).then(function (r) {
         m.querySelector('.card').innerHTML = '<h2 style="margin-top:0">📨 送信しました</h2><p>' + esc(r.message) + '</p><div class="row"><button id="okc">閉じる</button></div>';
         $('#okc', m).onclick = closeModal;
       }).catch(function (err) { busy(btn, false); fail(err); });
@@ -2463,7 +2465,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       if (f.p1.value !== f.p2.value) return toast('確認用のパスワードが一致しません', true);
       var btn = $('button[type=submit]', f);
       busy(btn, true);
-      call('resetPassword', { token: p.token, password: f.p1.value }).then(function (res) {
+      call('resetPassword', { token: p.token, password: f.p1.value, site: SITE_HOST }).then(function (res) {
         history.replaceState(null, '', location.pathname);
         afterCredSaved(res, f.p1.value, function () { reset('board'); });
       }).catch(function (err) { busy(btn, false); fail(err); });
@@ -5354,7 +5356,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
     var tab = p.tab || 'current';
     loading();
     call('adminData', {}, true).then(function (d) {
-      var tabs = [['events', '定例会の設定'], ['current', '📋 出欠確認'], ['camp', '🏕 合宿'], ['tour', '🏭 大人の社会見学'], ['clubs', '🎯 分科会' + (d.clubPending ? '（申請 ' + d.clubPending + '）' : '')], ['members', 'メンバー登録'], ['newcomers', '🌱 新入会員'], ['withdraw', '🚪 退会処理'], ['historyVideos', '🎬 歴代講師の動画'], ['membersAdmin', '👥 会員管理'], ['org', '🏛 班・執行部'], ['guestsAdmin', '🙋 ゲスト管理'], ['guestInvite', '📨 ゲストへ案内'], ['analysis', '📊 会員分析'], ['unanswered', '📣 未回答者へメール'], ['announce', '📢 お知らせ'],
+      var tabs = [['events', '定例会の設定'], ['current', '📋 出欠確認'], ['camp', '🏕 合宿'], ['tour', '🏭 大人の社会見学'], ['clubs', '🎯 分科会' + (d.clubPending ? '（申請 ' + d.clubPending + '）' : '')], ['members', 'メンバー登録'], ['newcomers', '🌱 新入会員'], ['withdraw', '🚪 退会処理'], ['historyVideos', '🎬 歴代講師の動画'], ['membersAdmin', '👥 会員管理'], ['loginCheck', '🔑 ログインの確認'], ['org', '🏛 班・執行部'], ['guestsAdmin', '🙋 ゲスト管理'], ['guestInvite', '📨 ゲストへ案内'], ['analysis', '📊 会員分析'], ['unanswered', '📣 未回答者へメール'], ['announce', '📢 お知らせ'],
         ['bounces', '📮 メール不達' + (d.bounces.length ? '（' + d.bounces.length + '）' : '')], ['mail', '連絡メール'], ['password', 'パスワード'], ['manual', '📖 管理マニュアル']];
       setApp(
         '<div class="row">' + backBtn('出欠表に戻る') + '<span class="spacer"></span>' +
@@ -5406,6 +5408,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
     historyVideos: '過去の回（1996年〜）の講義動画の URL・パスコード・掲載期限を登録します。',
     membersAdmin: '会員の一覧から、その人のマイページ（プロフィール）を管理者として開き、内容や写真を直せます。休会・復会・ゲストに戻す、もここで行います。',
     org: '全メンバーの班（今年度・翌年度）を一覧表で直して、各メンバーのアカウントに反映します。執行部・懇親部会のメンバーと、年度（何年4月から）もここで決めます。',
+    loginCheck: '会員ごとのログインの状態と、最近のログインの記録（成功・失敗の理由・どのサイトから）を見ます。「ログインできない」と言われたときに、原因を確かめるのに使います。パスワードそのものは記録していません。',
     guestInvite: '以前ゲストで来られた方に、今月の定例会のご案内メールを送ります。送る人を選び、文面を確かめてから送信します。',
     guestsAdmin: 'これまでのゲストの一覧を見て、編集・削除をします。入会が決まった方の会員登録（案内メールの送信）もここで行います。',
     analysis: '期間を選んで、メンバーごとの定例会・懇親会の参加回数と参加率、月ごとの推移を見ます。CSV の保存もできます。',
@@ -6515,6 +6518,47 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       });
     }
     draw(d.bounces);
+  };
+
+  /** ログインの確認：会員ごとの状態と、最近の記録 */
+  ADMIN.loginCheck = function (d, pane) {
+    pane.innerHTML = '<p class="loading">読み込み中…</p>';
+    call('adminLoginCheck', {}, true).then(function (r) {
+      function t(iso) { return String(iso || '').replace('T', ' ').slice(0, 16); }
+      var warn = r.members.filter(function (m) { return m.notes.length || m.fails; });
+      function memberRows(list) {
+        return list.map(function (m) {
+          return '<tr><td style="white-space:nowrap"><b>' + esc(m.name) + '</b></td><td>' + esc(m.loginId || '（なし）') + '</td>' +
+            '<td style="text-align:center">' + (m.hasPw ? '○' : '<b style="color:#b42318">×</b>') + '</td>' +
+            '<td style="white-space:nowrap">' + esc(t(m.pwChangedAt)) + '</td><td style="white-space:nowrap">' + esc(m.resetSentAt) + '</td>' +
+            '<td style="white-space:nowrap">' + esc(t(m.lastLogin)) + '</td>' +
+            '<td style="text-align:center">' + (m.fails ? '<b style="color:#b42318">' + m.fails + '回</b>' : '') + '</td>' +
+            '<td>' + m.notes.map(function (n) { return '<span class="badge" style="background:#fdecea;color:#b42318;margin:1px">' + esc(n) + '</span>'; }).join(' ') + '</td></tr>';
+        }).join('');
+      }
+      var head = '<thead><tr><th>氏名</th><th>ログイン ID</th><th>パスワード</th><th>パスワードを変えた日時</th><th>再設定メール</th><th>最後にログインできた日時</th><th>その後の失敗</th><th>気になる点</th></tr></thead>';
+      pane.innerHTML =
+        '<div class="card"><h2 style="margin-top:0">🔑 ログインの確認</h2>' +
+        '<p class="muted" style="margin-top:0">「ログインできない」と言われたら、その方に一度ログインを試してもらい、下の「最近のログインの記録」を見てください。失敗の理由が出ます。</p>' +
+        '<ul class="muted" style="margin:0 0 8px">' +
+        '<li><b>この ID の会員がいない</b>：入力したメールアドレスが、登録と違います（打ち間違い・別のアドレス）。</li>' +
+        '<li><b>パスワードが違う</b>：ID は合っています。パスワードの思い違いです。管理画面の「メンバー登録」で仮のパスワードを決めるか、「パスワードを忘れた方」から再設定してもらいます。</li>' +
+        '<li><b>覚えさせたログインが使えない</b>：パスワードを変えたか、期限が切れました。ID とパスワードを入れ直せば入れます。</li></ul>' +
+        '<p class="muted" style="margin:0">パスワード再設定のメールのリンク先：<code>' + esc(r.appUrl) + '</code></p></div>' +
+        '<div class="card"><h2 style="margin-top:0">⚠ 気になる点がある会員（' + warn.length + '名）</h2>' +
+        (warn.length ? '<div class="table-wrap"><table class="list" style="min-width:900px">' + head + '<tbody>' + memberRows(warn) + '</tbody></table></div>'
+          : '<p class="muted">ありません。</p>') + '</div>' +
+        '<div class="card"><h2 style="margin-top:0">🕘 最近のログインの記録（新しい順・' + r.log.length + '件）</h2>' +
+        (r.log.length ? '<div class="table-wrap"><table class="list" style="min-width:760px"><thead><tr><th>日時</th><th>結果</th><th>入力された ID</th><th>会員</th><th>開いたサイト</th></tr></thead><tbody>' +
+          r.log.map(function (x) {
+            var bad = /^失敗|使えない/.test(x.result);
+            return '<tr><td style="white-space:nowrap">' + esc(t(x.at)) + '</td><td style="white-space:nowrap' + (bad ? ';color:#b42318;font-weight:bold' : '') + '">' + esc(x.result) + '</td>' +
+              '<td>' + esc(x.loginId) + '</td><td style="white-space:nowrap">' + esc(x.name) + '</td><td>' + esc(x.site) + '</td></tr>';
+          }).join('') + '</tbody></table></div>'
+          : '<p class="muted">まだ記録はありません（この機能を入れたあとのログインから記録されます）。</p>') + '</div>' +
+        '<div class="card"><h2 style="margin-top:0">👥 全員の状態（' + r.members.length + '名）</h2>' +
+        '<div class="table-wrap"><table class="list" style="min-width:900px">' + head + '<tbody>' + memberRows(r.members) + '</tbody></table></div></div>';
+    }).catch(function (err) { pane.innerHTML = ''; fail(err); });
   };
 
   /** 以前のゲストに、今月の定例会を案内するメールを送る */
