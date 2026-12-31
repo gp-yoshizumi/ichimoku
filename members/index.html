@@ -44,6 +44,12 @@
     font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; width: 100%; background: #fff; }
   textarea { min-height: 90px; resize: vertical; }
   label.f { display: block; margin: 12px 0 4px; font-weight: bold; font-size: 14px; }
+  /* 一木会サイトで公開可のチェック */
+  label.pub-chk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 6px 0 2px; font-size: 13.5px; color: #2d5a3d; cursor: pointer; }
+  label.pub-chk input { width: auto; margin: 0; }
+  label.pub-chk .muted { font-size: 12.5px; }
+  .pub-note { background: #eef6f0; border: 1px solid #cfe3d5; border-radius: 8px; padding: 8px 12px; margin: 6px 0 4px; font-size: 13.5px; }
+  .card-focus { box-shadow: 0 0 0 3px #c9a646; }
   .req::after { content: "必須"; background: var(--ng); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
   .choices { display: flex; gap: 8px; flex-wrap: wrap; }
   .choices label { border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; background: #fff; }
@@ -750,7 +756,8 @@ window.ICHIMOKU_MANUALS = {
         html:
           '<ul><li>出欠表や会員名簿で<b>氏名を押す</b>と、その人のプロフィールが開きます。「前のページに戻る」で戻れます。</li>' +
           '<li>自分のプロフィールの「プロフィールを編集」から、内容を直せます。<b>パスワードの変更</b>もここでできます（変えるときだけ入力）。</li>' +
-          '<li><b>項目</b>：会社名・役職名・住所・メールアドレス・業務内容・URL・趣味・特技・略歴・紹介者・自己紹介コメント・<b>みなさんへのごあいさつ</b>（自分の言葉で自由に書く欄）。</li>' +
+          '<li><b>項目</b>：会社名・役職名・住所・メールアドレス・業務内容・URL・趣味・特技・略歴・紹介者・<b>みなさんへのごあいさつ</b>（自分の言葉で自由に書く欄）。</li>' +
+          '<li>🌐 <b>一木会サイトで公開可</b>：氏名・会社名・業務内容・URL の下にあるチェックです。チェックが付いた項目は、一木会ホームページの「会員リンク」のページに載ります（はじめは、すべてチェック付き）。載せたくない項目はチェックを外して保存してください。<b>氏名のチェックを外すと、会員リンクのページに載りません</b>。会社名を外すと、役職名も載りません。</li>' +
           '<li><b>写真</b>：「📁 写真を選ぶ」か「📷 スマホで撮影」を押し、縦4：横3 の枠を動かして（大きさも調整して）「この範囲で確定」→「保存する」。</li>' +
           '<li>自分の ID（メールアドレス）は、自分のプロフィールにだけ表示されます。</li>' +
           '<li>分科会の部長には「🎯 ゴルフ部　部長」のような印が、紹介中の新入会員には「🌱 新入会員」の印が、自動で付きます。</li>' +
@@ -760,6 +767,7 @@ window.ICHIMOKU_MANUALS = {
         id: 'm-roster', title: '6. 📇 会員名簿',
         html:
           '<p>🪪 <b>名刺</b>：自分のマイページ（プロフィール）の下の「🪪 名刺」で、名刺の<b>表</b>と<b>裏</b>を登録できます。「📁 画像を選ぶ」か、スマホなら「📷 撮影」でその場で撮れます。<b>縦型の名刺でも横型の名刺でも</b>、そのままの形で載ります。登録するとすぐ保存され、メンバーの皆さんが、あなたのプロフィールでいつでも見られます（ゲスト用ページには出ません）。名刺を押すと大きく出て、表と裏を左右に送って見られます。入れ替えるときは、もう一度選ぶだけです。「削除」で消せます。会員名簿では、名刺を登録している人に「🪪 名刺あり」と出ます。</p>' +
+          '<p>🔔 ログインしたとき、<b>写真</b>や<b>名刺（表）</b>がまだ登録されていない人には、登録をおすすめするウインドウが出ます。「いまやる」を押すと登録の画面へ進み、「あとでやる」を押すと閉じます（次にログインしたときに、また出ます）。名刺は表だけ登録してあれば、出ません。</p>' +
           '<p>出欠表の上の「📇 会員名簿」から、メンバー全員を写真つきの一覧で見られます（ふりがなの順）。</p><ul>' +
           '<li>上の検索欄に、氏名・ふりがな・会社名・役職・業務内容・趣味の一部を入れると、当てはまる人だけが残ります（例：「製造」「ゴルフ」）。</li>' +
           '<li>カードを押すと、その人のプロフィールが開きます。</li>' +
@@ -2537,6 +2545,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       else { if (!fixed) S.eventId = b.past ? S.eventId : b.event.id; drawBoard(); }
       if (S.wantIntro && !kind) startIntro(b);
       else if (S.wantClub && !kind) startClubLink();
+      else if (!kind) askPhotoCard(b);
       if (!kind) prefetchViews(b);
     }).catch(fail);
   };
@@ -4145,6 +4154,31 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       '<code>' + esc(decodeURI(u)) + '</code> <button type="button" class="small sub" data-copy="' + esc(u) + '">コピー</button></div>';
   }
   /** 記入ページの URL（…/#intro）から来たとき：ログインのあとで、自分のプロフィールの記入画面を開く */
+  /** ログインしたとき、写真・名刺（表）をまだ登録していない人に、登録をおすすめする（ログインごとに1回） */
+  function askPhotoCard(b) {
+    var me = b.me || {};
+    if (me.mode !== 'personal' || S.askedPhotoCard) return;
+    S.askedPhotoCard = true;
+    var asks = [];
+    if (!me.has_photo) asks.push('photo');
+    if (!me.has_card_front) asks.push('card'); // 表を登録していれば、裏が無くても聞かない
+    (function next() {
+      var k = asks.shift();
+      if (!k) return;
+      var label = k === 'photo' ? '写真' : '名刺';
+      var m = openModal('<h2 style="margin-top:0">' + (k === 'photo' ? '📷' : '🪪') + ' ' + label + 'の登録</h2>' +
+        '<p>' + label + 'がまだ登録されていないようです。' + label + 'を登録しますか？</p>' +
+        (k === 'card' ? '<p class="muted" style="margin-top:-4px">名刺は表だけでもかまいません。</p>' : '') +
+        '<div class="row"><button type="button" id="askNow">いまやる</button><button type="button" class="sub" id="askLater">あとでやる</button></div>');
+      $('#askLater', m).onclick = function () { closeModal(); next(); };
+      $('#askNow', m).onclick = function () {
+        closeModal();
+        if (k === 'card') return go('memberProfile', { id: me.uid, focusCard: true });
+        call('getMember', { id: me.uid }).then(function (pm) { go('memberEdit', { id: me.uid, member: pm }); }).catch(fail);
+      };
+    })();
+  }
+
   function startIntro(b) {
     S.wantIntro = false;
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
@@ -4183,7 +4217,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
             (m.company ? '<div class="roster-co" style="font-size:15px">' + esc(m.company) + (m.position ? '<span>' + esc(m.position) + '</span>' : '') + '</div>' : '') +
             (m.greeting ? '<div class="new-greeting">' + nl2br(m.greeting) + '</div>' : '') +
             '<dl class="fields" style="margin-top:10px">' + sec('業務内容', m.business) + sec('趣味・特技', m.skill) + sec('略歴', m.bio) +
-            sec('自己紹介コメント', m.comment) + sec('紹介者', m.introducer) + '</dl>' +
+            sec('紹介者', m.introducer) + '</dl>' +
             (!m.greeting && !m.business ? '<p class="muted">（自己紹介は、ただいま準備中です）</p>' : '') +
             '<div class="row" style="margin-top:8px"><button class="small sub" data-open="member" data-id="' + esc(m.id) + '">プロフィールを見る</button></div>' +
             '</div></div>';
@@ -4888,17 +4922,27 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
     return o;
   }
   /** メンバーのプロフィール全項目の入力欄（必須には「必須」の印） */
+  // 一木会サイト（ホームページ）の「会員リンク」に公開するかを選べる項目。はじめは、すべて公開可
+  var SITE_PUB = { name: '氏名', company: '会社名', business: '業務内容', url: 'URL' };
+  function pubCheck(key, m) {
+    var off = (m.site_hide || []).indexOf(key) >= 0;
+    return '<label class="pub-chk"><input type="checkbox" data-pub="' + key + '"' + (off ? '' : ' checked') + '> 🌐 一木会サイトで公開可' +
+      (key === 'name' ? '<span class="muted">（外すと、会員リンクのページに載りません）</span>' : '') + '</label>';
+  }
   function profileInputs(m) {
-    return nameInputs(m) + PROFILE.map(function (f) {
+    return '<div class="pub-note">🌐 「<b>一木会サイトで公開可</b>」にチェックが付いた項目は、一木会ホームページの「<a href="' + SITE_URL + 'link.html" target="_blank" rel="noopener">会員リンク</a>」のページに載ります。載せたくない項目は、チェックを外してください。</div>' +
+      nameInputs(m) + pubCheck('name', m) + PROFILE.map(function (f) {
       var v = esc(m[f[0]] || '');
       return '<label class="f' + (f[3] ? ' req' : '') + '">' + f[1] + '</label>' + (f[2] === 'area'
         ? '<textarea name="' + f[0] + '"' + (f[4] ? ' placeholder="' + esc(f[4]) + '" style="min-height:140px"' : '') + '>' + v + '</textarea>'
-        : '<input type="' + f[2] + '" name="' + f[0] + '" value="' + v + '"' + (f[2] === 'url' ? ' placeholder="https://"' : '') + '>');
+        : '<input type="' + f[2] + '" name="' + f[0] + '" value="' + v + '"' + (f[2] === 'url' ? ' placeholder="https://"' : '') + '>') +
+        (SITE_PUB[f[0]] ? pubCheck(f[0], m) : '');
     }).join('');
   }
   function readProfile(root) {
     var a = readFields(root, NAME_KEYS);
     PROFILE.forEach(function (f) { a[f[0]] = $('[name=' + f[0] + ']', root).value; });
+    if ($('[data-pub]', root)) a.site_hide = $$('[data-pub]', root).filter(function (c) { return !c.checked; }).map(function (c) { return c.dataset.pub; });
     if ($('[name=new_password]', root)) {
       a.password = $('[name=new_password]', root).value;
       var p2 = $('[name=new_password2]', root).value;
@@ -5152,7 +5196,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
   var PROFILE = [
     ['company', '会社名', 'text', true], ['position', '役職名', 'text'], ['address', '住所', 'text'], ['email', 'メールアドレス', 'email', true],
     ['business', '業務内容', 'area', true], ['url', 'URL', 'url'], ['skill', '趣味・特技', 'text'], ['bio', '略歴', 'area'],
-    ['introducer', '紹介者', 'text', true], ['comment', '自己紹介コメント', 'area'],
+    ['introducer', '紹介者', 'text', true],
     ['greeting', 'みなさんへのごあいさつ', 'area', false, '自分の言葉で、自由にお書きください（入会のきっかけ、仕事への思い、休日の過ごし方など）'],
   ];
 
@@ -5190,6 +5234,7 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
       bindBack();
       bindOpen();
       if ($('#edit')) $('#edit').onclick = function () { replace('memberEdit', { id: m.id, member: m, admin: asAdmin }); };
+      if (p.focusCard && $('.bcards')) { var bc = $('.bcards').parentNode; bc.classList.add('card-focus'); bc.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
       // 名刺の画像は、あとから読む（プロフィールを先に出すため）
       if (m.has_card_front || m.has_card_back) {
         call('getMemberCards', { id: m.id }, asAdmin).then(function (r) {
