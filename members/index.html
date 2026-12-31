@@ -6864,30 +6864,38 @@ window.ICHIMOKU_ASSET_BASE = "guide/";</script>
   document.addEventListener('visibilitychange', function () { if (!document.hidden && idleTooLong()) autoLogout(); });
   setupFontSize();
   var startView = S.memberToken || S.adminToken ? 'board' : 'login';
-  if (GUEST_ONLY) {
-    reset(location.hash === '#talks' ? 'talksPublic' : 'guide');
-    return;
+  // 住所の # のあと。Google の住所で開いたときは画面が枠の中にあるので、外側の住所から読む
+  function route(HASH) {
+    if (GUEST_ONLY) {
+      reset(HASH === '#talks' ? 'talksPublic' : 'guide');
+      return;
+    }
+    if (HASH === '#talks') {
+      // 歴代講師とテーマへの直接のリンク（…/#talks）。ログインなしで見られる。ログイン中の人には、会員用の一覧を出す
+      S.stack = [{ view: startView, params: {} }];
+      go(startView === 'board' ? 'talks' : 'talksPublic');
+    } else if (HASH.indexOf('#reset=') === 0) {
+      reset('reset', { token: decodeURIComponent(HASH.slice(7)) });
+    } else if (HASH === '#guide') {
+      // ゲストに送る用のリンク（…/#guide）。「戻る」で入口へ戻れるようにする
+      S.stack = [{ view: startView, params: {} }];
+      go('guide');
+    } else {
+      // 新入会員の自己紹介の記入ページ（…/#intro）：ログインのあとで開く
+      if (HASH === '#intro') S.wantIntro = true;
+      // 分科会への直接のリンク（…/#clubs ＝ 一覧、…/#club=ゴルフ部 ＝ その分科会のページ）：ログインのあとで開く
+      var hash = HASH;
+      if (hash === '#clubs') S.wantClub = { list: true };
+      else if (hash.indexOf('#club=') === 0) { try { S.wantClub = { key: decodeURIComponent(hash.slice(6)) }; } catch (e) { S.wantClub = { list: true }; } }
+      reset(startView);
+      if (S.wantIntro && startView === 'login') toast('ログインすると、自己紹介の記入ページが開きます');
+      if (S.wantClub && startView === 'login') toast('ログインすると、分科会のページが開きます');
+    }
   }
-  if (location.hash === '#talks') {
-    // 歴代講師とテーマへの直接のリンク（…/#talks）。ログインなしで見られる。ログイン中の人には、会員用の一覧を出す
-    S.stack = [{ view: startView, params: {} }];
-    go(startView === 'board' ? 'talks' : 'talksPublic');
-  } else if (location.hash.indexOf('#reset=') === 0) {
-    reset('reset', { token: decodeURIComponent(location.hash.slice(7)) });
-  } else if (location.hash === '#guide') {
-    // ゲストに送る用のリンク（…/#guide）。「戻る」で入口へ戻れるようにする
-    S.stack = [{ view: startView, params: {} }];
-    go('guide');
+  if (window.google && google.script && google.script.url) {
+    google.script.url.getLocation(function (loc) { route(loc && loc.hash ? '#' + loc.hash : ''); });
   } else {
-    // 新入会員の自己紹介の記入ページ（…/#intro）：ログインのあとで開く
-    if (location.hash === '#intro') S.wantIntro = true;
-    // 分科会への直接のリンク（…/#clubs ＝ 一覧、…/#club=ゴルフ部 ＝ その分科会のページ）：ログインのあとで開く
-    var hash = location.hash;
-    if (hash === '#clubs') S.wantClub = { list: true };
-    else if (hash.indexOf('#club=') === 0) { try { S.wantClub = { key: decodeURIComponent(hash.slice(6)) }; } catch (e) { S.wantClub = { list: true }; } }
-    reset(startView);
-    if (S.wantIntro && startView === 'login') toast('ログインすると、自己紹介の記入ページが開きます');
-    if (S.wantClub && startView === 'login') toast('ログインすると、分科会のページが開きます');
+    route(location.hash);
   }
 })();
 </script>
